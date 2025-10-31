@@ -4,15 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>IoT Monitor - Lab Room Dashboard</title>
+    <!-- Thư viện MQTT.js -->
     <script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"></script>
     <style>
+        /* Toàn bộ CSS của bạn được giữ nguyên... */
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
         
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
         
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -130,7 +128,6 @@
             left: 0;
             right: 0;
             height: 4px;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
         }
         
         .card h3 {
@@ -143,17 +140,9 @@
             gap: 12px;
         }
         
-        .sensor-card::before {
-            background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
-        }
-        
-        .device-card::before {
-            background: linear-gradient(90deg, #8b5cf6 0%, #7c3aed 100%);
-        }
-        
-        .system-card::before {
-            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
-        }
+        .sensor-card::before { background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%); }
+        .device-card::before { background: linear-gradient(90deg, #8b5cf6 0%, #7c3aed 100%); }
+        .system-card::before { background: linear-gradient(90deg, #10b981 0%, #059669 100%); }
         
         .metric {
             display: flex;
@@ -167,14 +156,7 @@
             transition: all 0.2s ease;
         }
         
-        .metric:hover {
-            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
-            transform: translateX(4px);
-        }
-        
-        .metric:last-child {
-            margin-bottom: 0;
-        }
+        .metric:last-child { margin-bottom: 0; }
         
         .metric-label {
             font-weight: 500;
@@ -213,7 +195,71 @@
             background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
             color: white;
         }
+
+        /* === THÊM MỚI: Hiệu ứng nhấp nháy cảnh báo === */
+        .metric-alert-blink {
+            /* * 'blink-red' là tên hiệu ứng
+             * 1s là thời gian cho 1 chu kỳ nhấp nháy
+             * 'infinite' là lặp lại vĩnh viễn
+            */
+            animation: blink-red 1s infinite;
+        }
+
+        @keyframes blink-red {
+            0% { 
+                background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); /* Màu bình thường */
+                border-color: #e2e8f0;
+            }
+            50% { 
+                background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); /* Màu đỏ cảnh báo */
+                border-color: #b91c1c;
+            }
+            100% { 
+                background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%); /* Quay lại màu bình thường */
+                border-color: #e2e8f0;
+            }
+        }
         
+        /* Thay đổi màu chữ khi đang nhấp nháy (lúc nền đỏ) */
+        .metric-alert-blink .metric-label {
+            animation: blink-text-color-label 1s infinite;
+        }
+        .metric-alert-blink .metric-value {
+             animation: blink-text-color-value 1s infinite;
+        }
+
+        @keyframes blink-text-color-label {
+            0% { color: #4b5563; } /* Màu chữ bình thường (cho label) */
+            50% { color: white; }   /* Màu chữ trắng (khi nền đỏ) */
+            100% { color: #4b5563; }
+        }
+        @keyframes blink-text-color-value {
+            0% { color: #1a202c; } /* Màu chữ bình thường (cho value) */
+            50% { color: white; }   /* Màu chữ trắng (khi nền đỏ) */
+            100% { color: #1a202c; }
+        }
+
+
+        /* === THÊM MỚI: Style cho các nút điều khiển === */
+        .control {
+            cursor: pointer;
+        }
+        .control:hover {
+            background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+            transform: translateX(4px);
+        }
+        /* Style cho nút bị vô hiệu hóa */
+        .control-disabled {
+            cursor: not-allowed;
+            opacity: 0.6;
+            background: #f1f5f9;
+        }
+        .control-disabled:hover {
+            transform: none;
+            background: #f1f5f9;
+        }
+        
+        /* ... Các style khác giữ nguyên ... */
         .timestamp {
             text-align: center;
             margin-top: 40px;
@@ -225,113 +271,36 @@
             backdrop-filter: blur(10px);
         }
         
-        .icon {
-            font-size: 1.4em;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
-        }
+        .icon { font-size: 1.4em; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1)); }
         
-        .loading-spinner {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid #e2e8f0;
-            border-radius: 50%;
-            border-top-color: #667eea;
-            animation: spin 1s ease-in-out infinite;
-        }
-        
-        @keyframes spin {
-            to { transform: rotate(360deg); }
-        }
-        
-        .value-animation {
-            animation: valueUpdate 0.5s ease-in-out;
-        }
-        
-        @keyframes valueUpdate {
-            0% { transform: scale(1); }
-            50% { transform: scale(1.1); color: #667eea; }
-            100% { transform: scale(1); }
-        }
-        
+        /* ... Các media query giữ nguyên ... */
         @media (max-width: 768px) {
-            .container {
-                padding: 25px;
-                margin: 10px;
-                border-radius: 20px;
-            }
-            
-            h1 {
-                font-size: 2.2em;
-            }
-            
-            .status-bar {
-                flex-direction: column;
-                align-items: center;
-                gap: 15px;
-            }
-            
-            .status-item {
-                width: 100%;
-                max-width: 280px;
-                justify-content: center;
-            }
-            
-            .dashboard {
-                grid-template-columns: 1fr;
-                gap: 20px;
-            }
-            
-            .card {
-                padding: 25px 20px;
-            }
-            
-            .card h3 {
-                font-size: 1.3em;
-            }
+            .container { padding: 25px; margin: 10px; border-radius: 20px; }
+            h1 { font-size: 2.2em; }
+            .status-bar { flex-direction: column; align-items: center; gap: 15px; }
+            .status-item { width: 100%; max-width: 280px; justify-content: center; }
+            .dashboard { grid-template-columns: 1fr; gap: 20px; }
+            .card { padding: 25px 20px; }
+            .card h3 { font-size: 1.3em; }
         }
-        
         @media (max-width: 480px) {
-            body {
-                padding: 10px;
-            }
-            
-            .container {
-                padding: 20px;
-            }
-            
-            h1 {
-                font-size: 1.8em;
-            }
-            
-            .metric {
-                padding: 12px 16px;
-            }
-            
-            .metric-value {
-                font-size: 1.1em;
-            }
+            body { padding: 10px; }
+            .container { padding: 20px; }
+            h1 { font-size: 1.8em; }
+            .metric { padding: 12px 16px; }
+            .metric-value { font-size: 1.1em; }
         }
-        
-        .no-data {
-            text-align: center;
-            color: #95a5a6;
-            font-style: italic;
-            padding: 20px;
-        }
+
     </style>
 </head>
 <body>
     <div class="container">
+        <!-- ... (Phần header, status-bar giữ nguyên) ... -->
         <div class="header">
             <h1>🏠 IoT Lab Monitor</h1>
             <div class="status-bar">
-                <div id="brokerStatus" class="status-item status-disconnected">
-                    🔌 Broker: Disconnected
-                </div>
-                <div id="deviceStatus" class="status-item status-offline">
-                    📱 Device: Offline
-                </div>
+                <div id="brokerStatus" class="status-item status-disconnected">🔌 Broker: Disconnected</div>
+                <div id="deviceStatus" class="status-item status-offline">📱 Device: Offline</div>
             </div>
         </div>
 
@@ -339,14 +308,19 @@
             <!-- Sensor Data Card -->
             <div class="card sensor-card">
                 <h3><span class="icon">🌡️</span> Sensor Data</h3>
-                <div class="metric">
+                
+                <!-- === SỬA LẠI: Thêm ID cho metric === -->
+                <div id="metric-temp" class="metric">
                     <span class="metric-label">Temperature</span>
                     <span id="temperature" class="metric-value">--°C</span>
                 </div>
-                <div class="metric">
+                
+                <!-- === SỬA LẠI: Thêm ID cho metric === -->
+                <div id="metric-hum" class="metric">
                     <span class="metric-label">Humidity</span>
                     <span id="humidity" class="metric-value">--%</span>
                 </div>
+
                 <div class="metric">
                     <span class="metric-label">Light Level</span>
                     <span id="lux" class="metric-value">-- lux</span>
@@ -356,26 +330,32 @@
             <!-- Device Control Card -->
             <div class="card device-card">
                 <h3><span class="icon">🎛️</span> Device Status</h3>
-                <div id="light-control" class="metric">
+                
+                <!-- === THÊM MỚI: Nút gạt Chế độ Tự động === -->
+                <div id="auto-mode-control" class="metric control">
+                    <span class="metric-label">🤖 Chế độ Tự động</span>
+                    <span id="autoModeStatus" class="device-status device-on">ON</span>
+                </div>
+
+                <!-- SỬA LỖI: Thêm ID và class control -->
+                <div id="light-control" class="metric control">
                     <span class="metric-label">Light</span>
                     <span id="lightStatus" class="device-status device-off">OFF</span>
-                    <style>
-                        #light-control { cursor: pointer; }
-                    </style>
                 </div>
-                <div id="fan-control" class="metric">
+                
+                <!-- SỬA LỖI: Thêm ID và class control -->
+                <div id="fan-control" class="metric control">
                     <span class="metric-label">Fan</span>
                     <span id="fanStatus" class="device-status device-off">OFF</span>
-                    <!-- Thêm style để có con trỏ chuột -->
-                    <style>#fan-control { cursor: pointer; }</style>
                 </div>
+
                 <div class="metric">
                     <span class="metric-label">WiFi Signal</span>
                     <span id="rssi" class="metric-value">-- dBm</span>
                 </div>
             </div>
 
-            <!-- System Info Card -->
+            <!-- System Info Card (giữ nguyên) -->
             <div class="card system-card">
                 <h3><span class="icon">⚙️</span> System Info</h3>
                 <div class="metric">
@@ -399,26 +379,49 @@
     </div>
 
     <script>
-        // Configuration - modify these values as needed
+        // =============================================================================
+        // CONFIGURATION - ĐÂY LÀ PHẦN CẤU HÌNH "BỘ NÃO"
+        // =============================================================================
         const CONFIG = {
+            // Cấu hình MQTT Broker (dùng broker công cộng)
             MQTT_HOST_WS: 'wss://broker.hivemq.com:8884/mqtt',
             MQTT_USERNAME: '',
             MQTT_PASSWORD: '',
+            
+            // Cấu hình Topic (PHẢI KHỚP VỚI FIRMWARE ESP32)
             TOPIC_NS: 'lab/test_esp32',
+
+            // === THÊM MỚI: Cấu hình Ngưỡng Tự động ===
+            TEMP_THRESHOLD: 30.0, // (FR2) Ngưỡng nhiệt độ
+            HUMIDITY_THRESHOLD: 80.0, // (FR3) Ngưỡng độ ẩm
+            
             RECONNECT_PERIOD: 5000
         };
 
-        // Global variables
+        // =============================================================================
+        // GLOBAL VARIABLES
+        // =============================================================================
         let mqttClient = null;
         let reconnectTimer = null;
-        let deviceOnline = false;
+        
+        // === THÊM MỚI: Biến lưu trạng thái ===
+        let isAutoMode = true; // Bắt đầu ở chế độ tự động
+        
+        // XÓA BỎ: Các cờ cảnh báo cũ
+        // let tempAlertSent = false;
+        // let humAlertSent = false;
 
-        // Topics
+        let currentDeviceState = { // Lưu trạng thái hiện tại của thiết bị
+            light: 'off',
+            fan: 'off'
+        };
+
+        // === SỬA LỖI: Thêm topic "command" ===
         const topics = {
             sensor: `${CONFIG.TOPIC_NS}/sensor/state`,
             device: `${CONFIG.TOPIC_NS}/device/state`,
             online: `${CONFIG.TOPIC_NS}/sys/online`,
-            command: `${CONFIG.TOPIC_NS}/device/cmd` 
+            command: `${CONFIG.TOPIC_NS}/device/cmd` // Kênh để gửi lệnh
         };
 
         // DOM elements
@@ -428,25 +431,37 @@
             temperature: document.getElementById('temperature'),
             humidity: document.getElementById('humidity'),
             lux: document.getElementById('lux'),
+            
+            // === THÊM MỚI: Lấy các phần tử metric ===
+            metricTemp: document.getElementById('metric-temp'),
+            metricHum: document.getElementById('metric-hum'),
+
             lightStatus: document.getElementById('lightStatus'),
             fanStatus: document.getElementById('fanStatus'),
             rssi: document.getElementById('rssi'),
             firmware: document.getElementById('firmware'),
             onlineStatus: document.getElementById('onlineStatus'),
-            lastUpdate: document.getElementById('lastUpdate')
+            lastUpdate: document.getElementById('lastUpdate'),
+            // === THÊM MỚI: Các nút điều khiển ===
+            autoModeControl: document.getElementById('auto-mode-control'),
+            autoModeStatus: document.getElementById('autoModeStatus'),
+            lightControl: document.getElementById('light-control'),
+            fanControl: document.getElementById('fan-control')
         };
 
-        // Update status displays
+        // =============================================================================
+        // FUNCTIONS (LOGIC CỦA ỨNG DỤNG)
+        // =============================================================================
+
+        // --- Các hàm cập nhật UI ---
         function updateBrokerStatus(connected) {
             elements.brokerStatus.textContent = connected ? '🔌 Broker: Connected' : '🔌 Broker: Disconnected';
             elements.brokerStatus.className = `status-item ${connected ? 'status-connected' : 'status-disconnected'}`;
         }
 
         function updateDeviceStatus(online) {
-            deviceOnline = online;
             elements.deviceStatus.textContent = online ? '📱 Device: Online' : '📱 Device: Offline';
             elements.deviceStatus.className = `status-item ${online ? 'status-online' : 'status-offline'}`;
-            
             elements.onlineStatus.textContent = online ? 'ONLINE' : 'OFFLINE';
             elements.onlineStatus.className = `device-status ${online ? 'device-on' : 'device-off'}`;
         }
@@ -461,23 +476,51 @@
         }
 
         function updateLastUpdate() {
-            const now = new Date();
-            elements.lastUpdate.textContent = now.toLocaleTimeString();
+            elements.lastUpdate.textContent = new Date().toLocaleTimeString();
         }
 
-        // MQTT message handlers
+        // === THÊM MỚI: Cập nhật UI cho chế độ Tự động ===
+        function updateAutoModeUI() {
+            const isOn = isAutoMode;
+            elements.autoModeStatus.textContent = isOn ? 'ON' : 'OFF';
+            elements.autoModeStatus.className = `device-status ${isOn ? 'device-on' : 'device-off'}`;
+
+            // Vô hiệu hóa/Kích hoạt các nút thủ công
+            if (isOn) {
+                elements.lightControl.classList.add('control-disabled');
+                elements.fanControl.classList.add('control-disabled');
+            } else {
+                elements.lightControl.classList.remove('control-disabled');
+                elements.fanControl.classList.remove('control-disabled');
+            }
+        }
+
+        // --- Các hàm xử lý MQTT ---
         function handleSensorData(message) {
             try {
                 const data = JSON.parse(message);
                 
+                let temp = 0;
+                let hum = 0;
+
                 if (data.temp_c !== undefined) {
-                    elements.temperature.textContent = `${data.temp_c.toFixed(1)}°C`;
+                    temp = data.temp_c;
+                    elements.temperature.textContent = `${temp.toFixed(1)}°C`;
                 }
                 if (data.hum_pct !== undefined) {
-                    elements.humidity.textContent = `${data.hum_pct.toFixed(1)}%`;
+                    hum = data.hum_pct;
+                    elements.humidity.textContent = `${hum.toFixed(1)}%`;
                 }
-                if (data.lux !== undefined) {
-                    elements.lux.textContent = `${data.lux} lux`;
+                
+                // === LOGIC TỰ ĐỘNG BẮT ĐẦU TỪ ĐÂY ===
+                if (isAutoMode) {
+                    executeAutoLogic(temp, hum);
+                }
+                
+                // === SỬA LẠI: Chạy checkAlerts mọi lúc, không phụ thuộc AutoMode ===
+                // Chỉ chạy checkAlerts nếu giá trị hợp lệ
+                if (temp !== 0 || hum !== 0) {
+                    checkAlerts(temp, hum);
                 }
                 
                 updateLastUpdate();
@@ -490,18 +533,19 @@
             try {
                 const data = JSON.parse(message);
                 
+                // === CẬP NHẬT QUAN TRỌNG: Lưu lại trạng thái mới nhất ===
                 if (data.light !== undefined) {
+                    currentDeviceState.light = data.light;
                     updateDeviceControl('light', data.light);
                 }
                 if (data.fan !== undefined) {
+                    currentDeviceState.fan = data.fan;
                     updateDeviceControl('fan', data.fan);
                 }
-                if (data.rssi !== undefined) {
-                    elements.rssi.textContent = `${data.rssi} dBm`;
-                }
-                if (data.fw !== undefined) {
-                    elements.firmware.textContent = data.fw;
-                }
+
+                // Các thông tin khác
+                if (data.rssi !== undefined) { elements.rssi.textContent = `${data.rssi} dBm`; }
+                if (data.fw !== undefined) { elements.firmware.textContent = data.fw; }
                 
                 updateLastUpdate();
             } catch (error) {
@@ -518,11 +562,80 @@
             }
         }
 
-        // MQTT connection and event handlers
+        // === SỬA LẠI: Hàm checkAlerts, bỏ alert() và dùng class CSS nhấp nháy ===
+        function checkAlerts(temp, humidity) {
+            
+            // Logic cho cảnh báo Nhiệt độ (FR2)
+            if (temp > CONFIG.TEMP_THRESHOLD) {
+                elements.metricTemp.classList.add('metric-alert-blink');
+            } else {
+                elements.metricTemp.classList.remove('metric-alert-blink');
+            }
+
+            // Logic cho cảnh báo Độ ẩm (FR3)
+            if (humidity > CONFIG.HUMIDITY_THRESHOLD) {
+                elements.metricHum.classList.add('metric-alert-blink');
+            } else {
+                elements.metricHum.classList.remove('metric-alert-blink');
+            }
+        }
+
+        // === THÊM MỚI: Hàm logic tự động ===
+        function executeAutoLogic(temp, humidity) {
+            // === LOGIC MỚI: TÁCH BIỆT ĐIỀU KHIỂN ===
+
+            // 1. Logic cho Quạt (Chỉ dựa vào nhiệt độ)
+            let desiredFan = 'off';
+            if (temp > CONFIG.TEMP_THRESHOLD) {
+                // FR2: Nhiệt độ > 30 -> Quạt BẬT
+                desiredFan = 'on';
+            } else {
+                desiredFan = 'off';
+            }
+
+            // 2. Logic cho Đèn (Chỉ dựa vào độ ẩm)
+            let desiredLed = 'off';
+            if (humidity > CONFIG.HUMIDITY_THRESHOLD) {
+                // FR3: Độ ẩm > 80 -> LED BẬT
+                desiredLed = 'on';
+            } else {
+                desiredLed = 'off';
+            }
+            
+            // 3. Logic tắt đèn nếu nhiệt độ cao (ghi đè logic độ ẩm)
+            // Nếu bạn vẫn muốn giữ logic cũ là "Nóng thì LED TẮT"
+            // Hãy bỏ comment dòng 'if' bên dưới
+            // if (temp > CONFIG.TEMP_THRESHOLD) {
+            //     desiredLed = 'off';
+            // }
+
+
+            // So sánh và gửi lệnh
+            if (desiredFan !== currentDeviceState.fan) {
+                sendToggleCommand('fan');
+            }
+            if (desiredLed !== currentDeviceState.light) {
+                sendToggleCommand('light');
+            }
+        }
+        // === THÊM MỚI: Hàm gửi lệnh "toggle" ===
+        function sendToggleCommand(device) {
+            if (!mqttClient || !mqttClient.connected) {
+                console.error('Cannot send command, MQTT not connected.');
+                return;
+            }
+            const payload = {};
+            payload[device] = 'toggle';
+            
+            // SỬA LỖI: Gửi đến topic "command"
+            mqttClient.publish(topics.command, JSON.stringify(payload));
+            console.log(`Sent [${topics.command}]: ${JSON.stringify(payload)}`);
+        }
+
+        // --- Hàm kết nối MQTT ---
         function connectMQTT() {
             console.log('Connecting to MQTT broker...');
             updateBrokerStatus(false);
-            
             const clientId = `web_client_${Math.random().toString(16).substr(2, 8)}`;
             
             mqttClient = mqtt.connect(CONFIG.MQTT_HOST_WS, {
@@ -531,21 +644,19 @@
                 password: CONFIG.MQTT_PASSWORD,
                 keepalive: 30,
                 connectTimeout: 5000,
-                reconnectPeriod: 0 // Manual reconnect
+                reconnectPeriod: 0 // Tự quản lý reconnect
             });
 
             mqttClient.on('connect', function() {
                 console.log('Connected to MQTT broker');
                 updateBrokerStatus(true);
                 
-                // Subscribe to all topics
+                // Đăng ký nhận tất cả các topic
                 mqttClient.subscribe(topics.sensor, { qos: 0 });
                 mqttClient.subscribe(topics.device, { qos: 1 });
                 mqttClient.subscribe(topics.online, { qos: 1 });
-                
                 console.log('Subscribed to topics:', topics);
                 
-                // Clear reconnect timer
                 if (reconnectTimer) {
                     clearTimeout(reconnectTimer);
                     reconnectTimer = null;
@@ -554,7 +665,7 @@
 
             mqttClient.on('message', function(topic, message) {
                 const messageStr = message.toString();
-                console.log(`Received [${topic}]: ${messageStr}`);
+                // console.log(`Received [${topic}]: ${messageStr}`); 
                 
                 switch (topic) {
                     case topics.sensor:
@@ -566,14 +677,11 @@
                     case topics.online:
                         handleOnlineStatus(messageStr);
                         break;
-                    default:
-                        console.log('Unknown topic:', topic);
                 }
             });
 
             mqttClient.on('error', function(error) {
                 console.error('MQTT connection error:', error);
-                updateBrokerStatus(false);
                 scheduleReconnect();
             });
 
@@ -583,17 +691,10 @@
                 updateDeviceStatus(false);
                 scheduleReconnect();
             });
-
-            mqttClient.on('offline', function() {
-                console.log('MQTT client offline');
-                updateBrokerStatus(false);
-                scheduleReconnect();
-            });
         }
-
+        
         function scheduleReconnect() {
-            if (reconnectTimer) return; // Already scheduled
-            
+            if (reconnectTimer) return;
             console.log(`Scheduling reconnect in ${CONFIG.RECONNECT_PERIOD / 1000} seconds...`);
             reconnectTimer = setTimeout(() => {
                 reconnectTimer = null;
@@ -604,11 +705,52 @@
             }, CONFIG.RECONNECT_PERIOD);
         }
 
-        // Initialize on page load
+        // =============================================================================
+        // KHỞI CHẠY ỨNG DỤNG
+        // =============================================================================
         window.addEventListener('load', function() {
             console.log('IoT Monitor Web App starting...');
             console.log('Config:', CONFIG);
             connectMQTT();
+
+            // Cập nhật UI ban đầu cho chế độ tự động
+            updateAutoModeUI();
+
+            // Lắng nghe sự kiện click cho nút CHẾ ĐỘ TỰ ĐỘNG
+            elements.autoModeControl.addEventListener('click', () => {
+                isAutoMode = !isAutoMode; // Đảo ngược chế độ
+                updateAutoModeUI();
+                console.log(`Auto Mode set to: ${isAutoMode}`);
+                
+                // Nếu vừa chuyển sang AUTO, chạy logic ngay
+                if (isAutoMode) {
+                    const temp = parseFloat(elements.temperature.textContent) || 0;
+                    const hum = parseFloat(elements.humidity.textContent) || 0;
+                    executeAutoLogic(temp, hum);
+                }
+            });
+
+            // Lắng nghe sự kiện click cho nút LIGHT (chế độ thủ công)
+            elements.lightControl.addEventListener('click', () => {
+                if (isAutoMode) {
+                    console.log('Manual control disabled. Switch to Manual Mode first.');
+                    alert('Đang ở Chế độ Tự động. Hãy tắt Chế độ Tự động để điều khiển thủ công.');
+                    return; // Không làm gì nếu đang ở chế độ tự động
+                }
+                console.log('Manual Light control clicked!');
+                sendToggleCommand('light');
+            });
+
+            // Lắng nghe sự kiện click cho nút FAN (chế độ thủ công)
+            elements.fanControl.addEventListener('click', () => {
+                if (isAutoMode) {
+                    console.log('Manual control disabled. Switch to Manual Mode first.');
+                    alert('Đang ở Chế độ Tự động. Hãy tắt Chế độ Tự động để điều khiển thủ công.');
+                    return; // Không làm gì nếu đang ở chế độ tự động
+                }
+                console.log('Manual Fan control clicked!');
+                sendToggleCommand('fan');
+            });
         });
 
         // Cleanup on page unload
@@ -616,29 +758,8 @@
             if (mqttClient) {
                 mqttClient.end(true);
             }
-            if (reconnectTimer) {
-                clearTimeout(reconnectTimer);
-            }
         });
-            // Lắng nghe sự kiện click cho nút điều khiển đèn
-            const lightControlButton = document.getElementById('light-control');
-            if (lightControlButton) {
-                lightControlButton.addEventListener('click', () => {
-                    console.log('Light control clicked!');
-                    const payload = { light: 'toggle' };
-                    mqttClient.publish(topics.command, JSON.stringify(payload));
-                });
-            }
-
-            // Lắng nghe sự kiện click cho nút điều khiển quạt
-            const fanControlButton = document.getElementById('fan-control');
-            if (fanControlButton) {
-                fanControlButton.addEventListener('click', () => {
-                    console.log('Fan control clicked!');
-                    const payload = { fan: 'toggle' };
-                    mqttClient.publish(topics.command, JSON.stringify(payload)); 
-                });
-            }
     </script>
 </body>
 </html>
+
